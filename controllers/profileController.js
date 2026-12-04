@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { normalizeEducation } = require('../utils/education');
 const PlatformSettings = require('../models/PlatformSettings');
 const Post = require('../models/Post');
 const bcrypt = require('bcryptjs');
@@ -474,7 +475,7 @@ exports.createWorkerProfile = async (req, res) => {
       user.city = workCity;
     }
 
-    const { name, dateOfBirth, gender, totalExperience, experienceDescription, willingtoRelocate, salaryType, salary, location, nomineeName } = req.body;
+    const { name, dateOfBirth, gender, totalExperience, education, experienceDescription, willingtoRelocate, salaryType, salary, location, nomineeName } = req.body;
 
     if (dateOfBirth) {
       const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
@@ -535,6 +536,15 @@ exports.createWorkerProfile = async (req, res) => {
       user.experience = exp;
     }
 
+    // Padhai — chips se key aati hai ('iti', 'graduate' ...). '' = hata do.
+    if (education !== undefined) {
+      const edu = normalizeEducation(education);
+      if (edu === undefined) {
+        return res.status(400).json({ success: false, message: "Invalid education level" });
+      }
+      user.education = edu;
+    }
+
     if (experienceDescription) {
       if (experienceDescription.length > 1000) {
         return res.status(400).json({ success: false, message: "Experience description must be less than 1000 characters" });
@@ -586,7 +596,7 @@ exports.createWorkerProfile = async (req, res) => {
     res.json({
       success: true,
       message: 'Worker profile created successfully',
-      user: { id: user._id, name: user.name, phone: user.phone, userType: user.userType, role: user.role, profileImage: user.profileImage, workCity: user.city, primarySkill: user.primarySkill, additionalSkills: user.skills, totalExperience: user.experience, workState: user.workState, willingtoRelocate: user.willingtoRelocate, salaryType: user.salaryType, salary: user.salary, isVerified: user.isVerified, verificationStatus: user.verificationStatus, isProfileCreated: user.isProfileCreated }
+      user: { id: user._id, name: user.name, phone: user.phone, userType: user.userType, role: user.role, profileImage: user.profileImage, workCity: user.city, primarySkill: user.primarySkill, additionalSkills: user.skills, totalExperience: user.experience, education: user.education, workState: user.workState, willingtoRelocate: user.willingtoRelocate, salaryType: user.salaryType, salary: user.salary, isVerified: user.isVerified, verificationStatus: user.verificationStatus, isProfileCreated: user.isProfileCreated }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -624,7 +634,7 @@ exports.editWorkerProfile = async (req, res) => {
       }
     }
 
-    const { primarySkillId, secondarySkillId, otherSkill, name, dateOfBirth, gender, totalExperience, experienceDescription, willingtoRelocate, salaryType, salary, location, workStateID, workCityID, nomineeName } = req.body;
+    const { primarySkillId, secondarySkillId, otherSkill, name, dateOfBirth, gender, totalExperience, education, experienceDescription, willingtoRelocate, salaryType, salary, location, workStateID, workCityID, nomineeName } = req.body;
 
     if (primarySkillId) {
       const parsedPrimaryId = parseInt(primarySkillId);
@@ -726,6 +736,15 @@ exports.editWorkerProfile = async (req, res) => {
         });
       }
       user.experience = exp;
+    }
+
+    // Padhai — chips se key aati hai ('iti', 'graduate' ...). '' = hata do.
+    if (education !== undefined) {
+      const edu = normalizeEducation(education);
+      if (edu === undefined) {
+        return res.status(400).json({ success: false, message: "Invalid education level" });
+      }
+      user.education = edu;
     }
 
     if (experienceDescription) {

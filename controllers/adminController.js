@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { normalizeEducation } = require('../utils/education');
 const PlatformSettings = require('../models/PlatformSettings');
 const Subscription = require('../models/Subscription');
 const jobPost = require('../models/job');
@@ -134,7 +135,7 @@ exports.getPendingWorkers = async (req, res) => {
     const workers = await User.find({
       userType: 'worker',
       verificationStatus: 'pending',
-    }).select('name phone role primarySkill experience city workState profileImage verificationStatus governmentID createdAt isBlocked')
+    }).select('name phone role primarySkill experience education city workState profileImage verificationStatus governmentID createdAt isBlocked')
       .sort({ createdAt: -1 });
 
     return res.json({
@@ -841,7 +842,7 @@ exports.getAllUsers = async (req, res) => {
       .select(`
         name email phone userType verificationStatus createdAt
         profileImage companyName companyLogo city workState
-        role website experience adminRating isBlocked
+        role website experience education adminRating isBlocked
         workArea gstNumber whatsappNumber primarySkill
         skills willingtoRelocate salaryType salary dateOfBirth gender nomineeName subscription panNumber gstCertificate panCardImage experienceCertificate 
       `)
@@ -899,6 +900,7 @@ exports.getAllUsers = async (req, res) => {
         additionalSkills: user.skills,
         willingtoRelocate: user.willingtoRelocate,
         experience: user.experience,
+        education: user.education || null,
         salaryType: user.salaryType,
         salary: user.salary,
         location: user.location,
@@ -983,7 +985,7 @@ exports.getAllWorkersAndVendors = async (req, res) => {
       .select(`
         name email phone userType verificationStatus createdAt
         profileImage companyName companyLogo city workState
-        role website experience adminRating
+        role website experience education adminRating
         workArea gstNumber whatsappNumber primarySkill
         skills willingtoRelocate salaryType salary nomineeName subscription panNumber gstCertificate panCardImage experienceCertificate isBlocked
       `)
@@ -1043,6 +1045,7 @@ exports.getAllWorkersAndVendors = async (req, res) => {
         additionalSkills: user.skills,
         willingtoRelocate: user.willingtoRelocate,
         experience: user.experience,
+        education: user.education || null,
         salaryType: user.salaryType,
         salary: user.salary,
         location: user.location,
@@ -1108,6 +1111,7 @@ exports.getUserDetails = async (req, res) => {
         salaryType: regularUser.salaryType,
         salary: regularUser.salary,
         experience: regularUser.experience,
+        education: regularUser.education || null,
         gender: regularUser.gender,
         dateOfBirth: regularUser.dateOfBirth,
         age: regularUser.age,
@@ -1201,7 +1205,7 @@ exports.updateUserDetails = async (req, res) => {
 
     // Update allowed fields based on user type
     let allowedFields = ['name', 'email', 'phone', 'workState', 'location', 'role', 'primarySkill',
-      'experience', 'salary', 'salaryType', 'willingtoRelocate'];
+      'experience', 'education', 'salary', 'salaryType', 'willingtoRelocate'];
 
     if (user.userType === 'vendor') {
       allowedFields.push('companyName', 'gstNumber', 'workArea', 'whatsappNumber', 'website');
@@ -1211,6 +1215,10 @@ exports.updateUserDetails = async (req, res) => {
       if (updates[field] !== undefined && updates[field] !== null) {
         if (field === 'willingtoRelocate') {
           user[field] = updates[field] === true || updates[field] === 'true';
+        } else if (field === 'education') {
+          // '' = hata do; galat value chupchap ignore (enum error se save na ruke)
+          const edu = normalizeEducation(updates[field]);
+          if (edu !== undefined) user.education = edu;
         } else {
           user[field] = updates[field];
         }

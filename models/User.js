@@ -62,6 +62,12 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: null,
   },
+  // Sabse oonchi padhai — key (utils/education.js). null = nahi bataya.
+  education: {
+    type: String,
+    enum: [...require('../utils/education').EDUCATION_LEVELS, null],
+    default: null,
+  },
   experienceDescription: {
     type: String,
     default: null,
