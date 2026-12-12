@@ -98,13 +98,10 @@ exports.deleteAdminUser = async (req, res) => {
   try {
     const { id } = req.params;
 
-    const adminUser = await AdminUser.findById(id);
+    const adminUser = await AdminUser.findByIdAndDelete(id);
     if (!adminUser) {
       return res.status(404).json({ success: false, message: 'Admin user not found' });
     }
-
-    adminUser.isActive = false;
-    await adminUser.save();
 
     return res.json({
       success: true,
